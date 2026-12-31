@@ -462,4 +462,26 @@ def is_doc_path(path: str) -> bool:
     suffix = pure.suffix.lower()
     if suffix in DOC_EXTENSIONS:
         return True
-    return suffix == ".txt" and pure.stem.upper().startswith(("README", "INSTALL", "USAGE"))
+    if suffix == ".txt" and pure.stem.upper().startswith(("README", "INSTALL", "USAGE")):
+        return True
+    return _is_release_notes(pure.name)
+
+
+# Release notes kept as plain text, HTML or with no extension at all. The whole name has to
+# match (a version may follow, as in NEWS-2.0), so newsletter.html stays a template and a
+# script called migrate or upgrade stays code: only these names are history on their own.
+_RELEASE_NOTES_RE = re.compile(
+    r"(?:changes|changelog|news|history|release[-_]notes)(?:[-_.]v?\d+(?:\.\d+)*)?"
+)
+
+
+def _is_release_notes(name: str) -> bool:
+    lowered = name.lower()
+    for ext in (".txt", ".html"):
+        if lowered.endswith(ext):
+            lowered = lowered[: -len(ext)]
+            break
+    else:
+        if "." in lowered and not _RELEASE_NOTES_RE.fullmatch(lowered):
+            return False
+    return bool(_RELEASE_NOTES_RE.fullmatch(lowered))
